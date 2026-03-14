@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>החידון של אמה</title>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Varela+Round&display=swap" rel="stylesheet">
+    <style>
+        /* === Glassmorphism / Dreamy Pastel Theme === */
+        :root { 
+            --primary: #a29bfe; 
+            --secondary: #fd79a8; 
+            --text-main: #2d3436;
+            --glass-bg: rgba(255, 255, 255, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+        
+        body { 
+            font-family: 'Varela Round', sans-serif; 
+            margin: 0; 
+            direction: rtl; 
+            min-height: 100vh; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            color: var(--text-main);
+            /* Animated Pastel Gradient Background */
+            background: linear-gradient(-45deg, #ff9a9e, #fecfef, #a1c4fd, #c2e9fb);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        #app { 
+            width: 95%; 
+            max-width: 500px; 
+            /* Glassmorphism main card */
+            background: var(--glass-bg); 
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px; 
+            box-shadow: var(--glass-shadow); 
+            padding: 35px 25px; 
+            position: relative; 
+            overflow: hidden; 
+        }
+
+        .screen { display: none; flex-direction: column; animation: fadeUp 0.6s cubic-bezier(0.165, 0.84, 0.44, 1); }
+        .active { display: flex; }
+
+        @keyframes fadeUp { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        .btn { 
+            background: linear-gradient(135deg, var(--primary), #81ecec); 
+            color: white; 
+            border: none; 
+            padding: 16px 25px; 
+            border-radius: 50px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 20px; 
+            font-size: 1.15rem; 
+            transition: 0.3s all ease; 
+            box-shadow: 0 4px 15px rgba(162, 155, 254, 0.4);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .btn:hover { 
+            transform: translateY(-3px); 
+            box-shadow: 0 8px 25px rgba(162, 155, 254, 0.6); 
+            filter: brightness(1.05);
+        }
+
+        .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 25px; }
+
+        .cat-card { 
+            background: rgba(255, 255, 255, 0.5); 
+            backdrop-filter: blur(5px);
+            border-radius: 20px; 
+            padding: 12px; 
+            cursor: pointer; 
+            border: 2px solid rgba(255,255,255,0.7); 
+            transition: 0.3s; 
+            position: relative; 
+            text-align: center; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            color: #2d3436;
+        }
+
+        .cat-card:hover { 
+            background: rgba(255, 255, 255, 0.8);
+            transform: translateY(-5px);
+            border-color: var(--primary); 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+        }
+
+        .cat-card img { 
+            width: 100%; 
+            height: 100px; 
+            object-fit: cover; 
+            border-radius: 12px; 
+            margin-bottom: 10px; 
+            background: rgba(255,255,255,0.3); 
+        }
+
+        .cat-card.done { opacity: 0.6; pointer-events: none; filter: grayscale(20%); }
+        .cat-card.done::after { 
+            content: "✅"; 
+            position: absolute; 
+            top: 10px; 
+            right: 10px; 
+            font-size: 1.2rem; 
+            background: rgba(255,255,255,0.9); 
+            border-radius: 50%; 
+            width: 30px; 
+            height: 30px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15); 
+            backdrop-filter: blur(4px);
+        }
+
+        .ans-btn { 
+            background: rgba(255, 255, 255, 0.55);
+            border: 2px solid rgba(255, 255, 255, 0.8); 
+            padding: 16px; 
+            margin: 8px 0; 
+            border-radius: 16px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 1.05rem;
+            transition: 0.2s ease-in-out; 
+            text-align: center; 
+            color: var(--text-main);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+
+        .ans-btn:hover { 
+            background: rgba(255, 255, 255, 0.9); 
+            border-color: var(--primary); 
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(162, 155, 254, 0.2);
+        }
+
+        input { 
+            width: 80%; 
+            padding: 16px; 
+            border-radius: 16px; 
+            border: 2px solid rgba(255, 255, 255, 0.8); 
+            background: rgba(255, 255, 255, 0.5);
+            margin: 20px 0; 
+            text-align: center; 
+            font-size: 1.1rem; 
+            color: var(--text-main);
+            font-family: inherit;
+            transition: 0.3s;
+            outline: none;
+            backdrop-filter: blur(5px);
+        }
+
+        input:focus {
+            background: rgba(255, 255, 255, 0.8);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(162, 155, 254, 0.2);
+        }
+
+        .score-bar { 
+            position: absolute; 
+            top: 20px; 
+            left: 20px; 
+            color: var(--primary); 
+            font-weight: bold; 
+            background: rgba(255, 255, 255, 0.7);
+            padding: 8px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.8);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        .feedback { 
+            position: fixed; 
+            inset: 0; 
+            background: rgba(255, 255, 255, 0.3); 
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            display: none; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            z-index: 100; 
+            text-align: center; 
+            animation: fadeIn 0.3s ease;
+        }
+
+        .lb-box { 
+            max-height: 250px; 
+            overflow-y: auto; 
+            margin-top: 15px; 
+            background: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.6); 
+            border-radius: 16px; 
+            backdrop-filter: blur(5px);
+        }
+
+        /* Custom Scrollbar for lb-box */
+        .lb-box::-webkit-scrollbar { width: 6px; }
+        .lb-box::-webkit-scrollbar-track { background: transparent; }
+        .lb-box::-webkit-scrollbar-thumb { background: rgba(162, 155, 254, 0.5); border-radius: 10px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { background: rgba(255, 255, 255, 0.5); font-weight: bold; color: var(--primary); padding: 15px; }
+        th, td { padding: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.4); text-align: center; }
+        td { color: #4a4a4a; font-weight: 500; }
+
+        h1, h2, h3, h4, p { margin: 0 0 10px 0; }
+        h1 { color: var(--secondary); text-shadow: 0 2px 4px rgba(253, 121, 168, 0.2); }
+        h2 { color: var(--primary); }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div id="score-val" class="score-bar">ניקוד: 0</div>
+
+        <div id="start" class="screen active">
+            <h1 style="font-size: 2.2rem; margin-bottom: 10px; text-align: center;">מזל טוב! 🥳</h1>
+            <h2 id="welcome-text" style="text-align: center;">החידון של אמה</h2>
+            <p id="sub-msg" style="text-align: center; color: #636e72;">בואו נראה כמה אתם באמת מכירים את אמה</p>
+            <button class="btn" id="go-btn" onclick="checkAccess()">קדימה, מתחילים!</button>
+        </div>
+
+        <div id="name" class="screen">
+            <h2 style="text-align: center;">איך קוראים לך?</h2>
+            <div style="display: flex; justify-content: center;">
+                <input type="text" id="uname" placeholder="שם המשתתף...">
+            </div>
+            <button class="btn" onclick="setName()">מתחילים</button>
+        </div>
+
+        <div id="cats" class="screen">
+            <h3>בחר קטגוריה:</h3>
+            <div id="cat-list" class="cat-grid"></div>
+        </div>
+
+        <div id="quiz" class="screen">
+            <h4 id="cat-name-display" style="color: var(--primary); text-align: center; margin-bottom: 5px;"></h4>
+            <img id="q-cat-img" style="width: 100%; height: 160px; object-fit: cover; border-radius: 16px; margin: 10px 0 20px 0; display: none; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+            <h2 id="q-text" style="margin: 10px 0 20px 0; font-size: 1.3rem; text-align: center;"></h2>
+            <div id="ans-list" style="display: flex; flex-direction: column;"></div>
+        </div>
+
+        <div id="end" class="screen">
+            <h1 style="color: var(--secondary); text-align: center;">כל הכבוד! 🏆</h1>
+            <h3 style="text-align: center; color: var(--primary); margin-top: 10px;">טבלת התוצאות:</h3>
+            <div class="lb-box">
+                <table>
+                    <thead><tr><th>מקום</th><th>שם</th><th>ניקוד</th></tr></thead>
+                    <tbody id="lb-body"></tbody>
+                </table>
+            </div>
+            <button class="btn" id="replay-btn" style="display:none;" onclick="location.reload()">שחק שוב</button>
+        </div>
+    </div>
+
+    <div id="feedback" class="feedback">
+        <div id="f-icon" style="font-size: 6rem; margin-bottom: 20px; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));"></div>
+        <h1 id="f-msg" style="font-size: 2.5rem; color: var(--primary);"></h1>
+    </div>
+
+    <script>
+        const config = {
+            apiKey: "AIzaSyAUtBa3ijyYQvsBXJOU5Obul18bTTLCB0s",
+            databaseURL: "https://happy-birthday-game-cdfca-default-rtdb.firebaseio.com"
+        };
+        firebase.initializeApp({ apiKey: config.apiKey, databaseURL: config.databaseURL });
+        const db = firebase.database();
+
+        const data = {
+            cats: [{"id":1,"name":"הכל על אמה","img":"https://lh3.googleusercontent.com/pw/AP1GczOMfSrGYmC1QfxRwLajBoiots5YdrMLaeCNokQSykNK399aibKsns8TIhfIk3oMVKZgK1lVPhSplRtcGf44DkHtn9f8iAV8ohtIGc-8KOiM7h79FlMz=w2400"}],
+            questions: {"1":[{"q":"באיזה תאריך אמה נולדה?","a":["26\\2\\2016","26\\6\\2016","26\\1\\2015"],"c":"26\\2\\2016"},{"q":"בת כמה אמה?","a":["10","9","11"],"c":"10"},{"q":"מה הצבע האהוב על אמה?","a":["אדום","כתום","ורוד"],"c":"אדום"}]},
+            allowReplay: true
+        };
+
+        let user = { name: "", score: 0, done: [] };
+        let cur = { cat: null, q: 0 };
+
+        function checkAccess() {
+            const status = localStorage.getItem("quiz_done_emma");
+            if (status === "done" && !data.allowReplay) {
+                showScreen("end");
+                loadLB();
+            } else {
+                showScreen("name");
+            }
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function setName() {
+            const val = document.getElementById('uname').value.trim();
+            if(!val) return;
+            user.name = val;
+            showScreen("cats");
+            renderCats();
+        }
+
+        function renderCats() {
+            const container = document.getElementById('cat-list');
+            container.innerHTML = "";
+            data.cats.forEach(c => {
+                const isDone = user.done.includes(c.id);
+                const div = document.createElement('div');
+                div.className = "cat-card " + (isDone ? "done" : "");
+                div.innerHTML = (c.img ? '<img src="'+c.img+'">' : '<div style="height:100px; background:rgba(255,255,255,0.3); border-radius:12px; margin-bottom:8px;"></div>') + '<b>'+c.name+'</b>';
+                div.onclick = () => !isDone && startCat(c.id);
+                container.appendChild(div);
+            });
+        }
+
+        function startCat(id) {
+            cur.cat = id; cur.q = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = data.questions[cur.cat][cur.q];
+            const catInfo = data.cats.find(c => c.id === cur.cat);
+            document.getElementById('cat-name-display').innerText = catInfo.name;
+            const img = document.getElementById('q-cat-img');
+            if(catInfo.img) { img.src = catInfo.img; img.style.display = 'block'; } else { img.style.display = 'none'; }
+            document.getElementById('q-text').innerText = q.q;
+            const alist = document.getElementById('ans-list');
+            alist.innerHTML = "";
+            [...q.a].sort(() => Math.random() - 0.5).forEach(ans => {
+                const b = document.createElement('div');
+                b.className = "ans-btn";
+                b.innerText = ans;
+                b.onclick = () => check(ans, q.c);
+                alist.appendChild(b);
+            });
+            showScreen("quiz");
+        }
+
+        function check(ans, correct) {
+            const isOk = ans === correct;
+            if(isOk) { user.score += 10; document.getElementById('score-val').innerText = "ניקוד: " + user.score; }
+            const f = document.getElementById('feedback');
+            document.getElementById('f-icon').innerText = isOk ? "🤩" : "😅";
+            document.getElementById('f-msg').innerText = isOk ? "נכון מאוד!" : "אופס, לא נורא...";
+            f.style.display = "flex";
+            setTimeout(() => {
+                f.style.display = "none";
+                cur.q++;
+                if(cur.q >= data.questions[cur.cat].length) {
+                    user.done.push(cur.cat);
+                    if(user.done.length === data.cats.length) finalize();
+                    else { showScreen("cats"); renderCats(); }
+                } else { showQuestion(); }
+            }, 1000);
+        }
+
+        function finalize() {
+            localStorage.setItem("quiz_done_emma", "done");
+            db.ref("leaderboard_emma").push({ name: user.name, score: user.score });
+            showScreen("end");
+            if(data.allowReplay) document.getElementById('replay-btn').style.display = "block";
+            loadLB();
+        }
+
+        function loadLB() {
+            db.ref("leaderboard_emma").on('value', snap => {
+                const vals = snap.val(); if(!vals) return;
+                const sorted = Object.values(vals).sort((a,b) => b.score - a.score);
+                const body = document.getElementById('lb-body');
+                body.innerHTML = "";
+                sorted.forEach((p, i) => {
+                    body.innerHTML += '<tr><td>'+(i+1)+'</td><td>'+p.name+'</td><td>'+p.score+'</td></tr>';
+                });
+            });
+        }
+    </script>
+</body>
+</html>
